@@ -115,18 +115,31 @@ impl Screener for TopMovers {
 
         let sources = names.len();
         let warming_ms = WINDOW_MS - (now_ms - started_ms);
+        let ru = lang() == Lang::Ru;
         if sources == 0 {
-            set_status(StatusTone::Warn, format!("no connected {market} exchanges"))?;
+            let text = if ru {
+                format!("Нет подключённых бирж {}", market_ru(market))
+            } else {
+                format!("no connected {market} exchanges")
+            };
+            set_status(StatusTone::Warn, text)?;
         } else if warming_ms > 0 {
-            set_status(
-                StatusTone::Neutral,
+            let left_s = warming_ms / 1000;
+            let text = if ru {
                 format!(
-                    "collecting history: {}s left, sorted by 24h change meanwhile",
-                    warming_ms / 1000
-                ),
-            )?;
+                    "Копим историю за 5 минут: осталось {left_s} с, пока сортировка по изменению за 24 ч"
+                )
+            } else {
+                format!("collecting history: {left_s}s left, sorted by 24h change meanwhile")
+            };
+            set_status(StatusTone::Neutral, text)?;
         } else {
-            set_status(StatusTone::Ok, format!("{sources} exchanges"))?;
+            let text = if ru {
+                format!("Бирж: {sources}")
+            } else {
+                format!("{sources} exchanges")
+            };
+            set_status(StatusTone::Ok, text)?;
         }
         let rows = top(movers, limit).into_iter().filter_map(|(m, row_rank)| {
             let exchange = names.get(m.exchange)?;
@@ -155,6 +168,14 @@ fn rank(chg5: Option<f64>, chg24: f64) -> (bool, f64) {
     match chg5 {
         Some(chg5) => (true, chg5.abs()),
         None => (false, chg24.abs()),
+    }
+}
+
+/// The market in "Нет подключённых бирж …".
+fn market_ru(market: Market) -> &'static str {
+    match market {
+        Market::Spot => "со спотом",
+        Market::Futures => "с фьючерсами",
     }
 }
 
