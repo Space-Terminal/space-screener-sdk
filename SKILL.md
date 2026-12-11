@@ -98,7 +98,7 @@ so keep rounds short. Arrow keys ↑/↓ over the pane (terminal 0.104.73+) arri
 | `tickers("binance", Market::Futures)` | terminal's 24h ticker snapshot: `symbol, base, quote, last, change_pct (%), volume_quote` |
 | `symbols(exchange, market)` / `exchanges()` | symbol universe / exchanges the user connected (`connected: bool`) |
 | `replace_rows(rows)` / `emit_rows(rows)` / `expire(keys)` | replace the table / upsert by key / remove |
-| `set_status(StatusTone::Ok, "8/8 exchanges")` | short status line in the pane |
+| `set_status(StatusTone::Ok, "8/8 exchanges")` | short status line: shown under "No rows yet" while the table is empty and in the status dot tooltip; the tone colours the dot |
 | `alert(AlertLevel::Warn, title, body)` / `alert_row(…, key)` | toast + notification (≤ 6/min); `Warn`/`Urgent` also play a sound, `Info` is silent |
 | `open_market(&MarketRef)` / `open_spread(&a, &b, None)` | only inside `on_click` (needs `export_screener!(T, on_click)`) |
 | `open_markets(&[MarketRef])` / `open_market_with_level(&m, &SmartLevel::new(id))` | v1.1, inside `on_click`: up to 16 order books at once / a book with a smart level at a density signal |
@@ -107,7 +107,7 @@ so keep rounds short. Arrow keys ↑/↓ over the pane (terminal 0.104.73+) arri
 | `history_cluster(&req)` / `history_replay(&req)` | cloud history; needs `history: [cluster]` / `[replay]` in the manifest |
 | `now_ms()` | current time (there is no `std::time` in wasm) |
 | `info!`, `warn!`, `error!`, `debug!` | plugin log (`st logs`) |
-| `params()`, `lang()` | current parameters (`params().f64_or("k", 1.0)`, `i64_or`, `bool_or`, `str("k")`), UI language |
+| `params()`, `lang()` | current parameters (`params().f64_or("k", 1.0)`, `i64_or`, `bool_or`, `str("k")`), UI language: write status, alerts and text cells in it (`let ru = lang() == Lang::Ru;`); a language switch restarts the plugin with a new `init` |
 
 Rows:
 

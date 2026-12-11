@@ -1,6 +1,6 @@
 abi: 1
 id: space.funding-rates
-version: 0.1.0
+version: 0.1.1
 name: {ru: "Фандинг: 6 бирж", en: "Funding rates: 6 exchanges"}
 description:
   ru: "Текущая ставка фандинга бессрочных USDT-фьючерсов (USDC на Hyperliquid), её период, годовая ставка и время до выплаты на Binance, Bybit, Bitget, Gate, MEXC и Hyperliquid"

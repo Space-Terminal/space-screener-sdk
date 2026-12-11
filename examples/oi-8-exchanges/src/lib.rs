@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use space_screener::oi::{BINANCE_TOP_N, Collector, EXCHANGES, OpenInterest};
+use space_screener::oi::{BINANCE_TOP_N, Collector, EXCHANGES, OpenInterest, Snapshot};
 use space_screener::prelude::*;
 
 const HORIZON_MS: i64 = mins(16);
@@ -27,7 +27,12 @@ impl OiScreener {
         }
         self.alerted_at.insert(key.to_string(), now_ms);
         let title = format!("OI {chg5:+.1}% · {} {}", oi.symbol, oi.exchange);
-        let body = format!("Open interest {:.1}M$ after 5 minutes", oi.oi_usd / 1e6);
+        let millions = oi.oi_usd / 1e6;
+        let body = if lang() == Lang::Ru {
+            format!("Открытый интерес: {millions:.1} млн $")
+        } else {
+            format!("Open interest {millions:.1}M$ after 5 minutes")
+        };
         if let Err(e) = alert_row(AlertLevel::Warn, title, body, key) {
             warn!("alert failed: {e}");
         }
@@ -43,11 +48,12 @@ impl Screener for OiScreener {
         let binance_top_n = params.i64_or("binance_top_n", BINANCE_TOP_N as i64).max(1) as usize;
         self.collector.set_binance_top_n(binance_top_n);
 
+        let lang = lang();
         let mut incomplete = Vec::new();
         let mut rows = Vec::new();
         for snapshot in self.collector.collect(now_ms)? {
             if !snapshot.is_complete() {
-                incomplete.push(snapshot.summary());
+                incomplete.push(summary(&snapshot, lang));
             }
             if let Some(e) = &snapshot.first_error {
                 warn!(
@@ -99,20 +105,69 @@ impl Screener for OiScreener {
         rows.sort_by(|a, b| b.0.total_cmp(&a.0));
         rows.truncate(limit);
         let complete = EXCHANGES.len() - incomplete.len();
+        let ru = lang == Lang::Ru;
         if incomplete.is_empty() {
-            set_status(
-                StatusTone::Ok,
-                format!("{complete}/8 exchanges · {} rows", rows.len()),
-            )?;
+            let text = if ru {
+                format!("Бирж: {complete}/8 · строк: {}", rows.len())
+            } else {
+                format!("{complete}/8 exchanges · {} rows", rows.len())
+            };
+            set_status(StatusTone::Ok, text)?;
         } else {
-            set_status(
-                StatusTone::Warn,
-                format!("{complete}/8 complete · {}", incomplete.join(" · ")),
-            )?;
+            let incomplete = incomplete.join(" · ");
+            let text = if ru {
+                format!("Бирж: {complete}/8 · {incomplete}")
+            } else {
+                format!("{complete}/8 complete · {incomplete}")
+            };
+            set_status(StatusTone::Warn, text)?;
         }
         replace_rows(rows.into_iter().map(|(_, row)| row))?;
         Ok(())
     }
 }
 
+/// [`Snapshot::summary`] in the UI language: `okx`, `binance 180/200`, `mexc: no data`. Only the
+/// last one has words.
+fn summary(snapshot: &Snapshot, lang: Lang) -> String {
+    match lang {
+        Lang::En => snapshot.summary(),
+        Lang::Ru => match (&snapshot.result, snapshot.requested) {
+            (Err(_), 0) => format!("{}: нет данных", snapshot.exchange),
+            _ => snapshot.summary(),
+        },
+    }
+}
+
 export_screener!(OiScreener);
+
+#[cfg(test)]
+mod tests {
+    use space_screener::Error;
+
+    use super::*;
+
+    fn snapshot(
+        result: space_screener::Result<Vec<OpenInterest>>,
+        requested: usize,
+        failed: usize,
+    ) -> Snapshot {
+        Snapshot {
+            exchange: "mexc",
+            result,
+            requested,
+            failed,
+            first_error: None,
+        }
+    }
+
+    #[test]
+    fn only_the_no_data_summary_is_translated() {
+        let no_data = snapshot(Err(Error::Parse("timeout".into())), 0, 0);
+        assert_eq!(summary(&no_data, Lang::Ru), "mexc: нет данных");
+        assert_eq!(summary(&no_data, Lang::En), "mexc: no data");
+        let partial = snapshot(Ok(Vec::new()), 200, 20);
+        assert_eq!(summary(&partial, Lang::Ru), "mexc 180/200");
+        assert_eq!(summary(&partial, Lang::En), "mexc 180/200");
+    }
+}

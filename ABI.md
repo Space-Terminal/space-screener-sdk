@@ -352,7 +352,10 @@ Survives restarts of the plugin and the terminal. The whole store is at most 1 M
 - `emit_alert` adds a notification and shows a toast. `info` is a quiet toast without sound; `warn` and
   `urgent` also play the screener alert sound. At most 6 alerts per minute per plugin, the rest is
   dropped with a warning in the log.
-- `set_status` sets the short status line of the pane.
+- `set_status` sets the short status line of the pane. The terminal shows the text under "No rows yet"
+  while the table is empty and in the tooltip of the status dot; `tone` colours the dot. Write the
+  status, alert texts and text cells in the `lang` of `init`: when the user switches the terminal
+  language, the terminal restarts a running plugin, and the new `init` carries the new `lang`.
 - `open_market` / `open_markets` / `open_spread` work only inside `on_click`, once per click in total
   (`not_in_click` otherwise).
 - `open_markets` (v1.1) opens 1..=16 markets at once, like a click on a multi-exchange row; a pane in a

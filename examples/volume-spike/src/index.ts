@@ -3,6 +3,7 @@ import {
   alert,
   bool,
   exchanges,
+  lang,
   mins,
   num,
   replaceRows,
@@ -169,14 +170,16 @@ export function on_timer(input: TimerInput) {
   spikes.sort((a, b) => b.ratio - a.ratio);
   const shown = spikes.slice(0, limit);
   const warming = windowMs - (now - startedMs);
+  const ru = lang() === "ru";
   // Only rows that made the table, once per spike.
   if (bool("alerts")) {
     for (const spike of shown) {
       if (spiking.has(spike.key) || !computed.has(spike.key)) continue;
+      const ratio = spike.ratio.toFixed(1);
       alert(
         "warn",
         `${spike.symbol} ${spike.exchange}`,
-        `turnover ×${spike.ratio.toFixed(1)} of the 24h average`,
+        ru ? `Оборот ×${ratio} к среднему за сутки` : `turnover ×${ratio} of the 24h average`,
         spike.key,
       );
     }
@@ -199,8 +202,19 @@ export function on_timer(input: TimerInput) {
     },
     ttl_s: 60,
   }));
-  if (sources === 0) setStatus("warn", `no connected ${market} exchanges`);
-  else if (warming > 0) setStatus("neutral", `collecting volume history: ${Math.ceil(warming / 1000)} s left`);
-  else setStatus("ok", `${sources} exchange${sources === 1 ? "" : "s"}, ${rows.length} spikes`);
+  if (sources === 0) {
+    const marketRu = market === "spot" ? "со спотом" : "с фьючерсами";
+    setStatus("warn", ru ? `Нет подключённых бирж ${marketRu}` : `no connected ${market} exchanges`);
+  } else if (warming > 0) {
+    const left = Math.ceil(warming / 1000);
+    setStatus("neutral", ru ? `Копим историю объёма: осталось ${left} с` : `collecting volume history: ${left} s left`);
+  } else {
+    setStatus(
+      "ok",
+      ru
+        ? `Бирж: ${sources} · всплесков: ${rows.length}`
+        : `${sources} exchange${sources === 1 ? "" : "s"}, ${rows.length} spikes`,
+    );
+  }
   replaceRows(rows);
 }

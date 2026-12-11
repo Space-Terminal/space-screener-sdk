@@ -312,17 +312,25 @@ impl Screener for FundingRates {
                 .cell("period", f.period_hours * HOUR_MS as f64)
                 .cell("next", f.next_ms.map(|t| t as f64))
         });
+        let ru = lang() == Lang::Ru;
         let shown = if all.len() < found {
-            format!("showing {} of {found} perpetuals", all.len())
+            if ru {
+                format!("Бессрочных: {} из {found}", all.len())
+            } else {
+                format!("showing {} of {found} perpetuals", all.len())
+            }
+        } else if ru {
+            format!("Бессрочных: {found}")
         } else {
             format!("{found} perpetuals")
         };
         if failed.is_empty() {
             set_status(StatusTone::Ok, shown)?;
         } else {
+            let no_data = if ru { "нет данных" } else { "no data" };
             set_status(
                 StatusTone::Warn,
-                format!("{shown}; no data: {}", failed.join(", ")),
+                format!("{shown}; {no_data}: {}", failed.join(", ")),
             )?;
         }
         replace_rows(rows)?;

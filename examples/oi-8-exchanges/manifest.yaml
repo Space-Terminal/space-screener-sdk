@@ -1,6 +1,6 @@
 abi: 1
 id: space.oi-8-exchanges
-version: 0.1.0
+version: 0.1.1
 name: {ru: "Открытый интерес: 8 бирж", en: "Open interest: 8 exchanges"}
 description:
   ru: "OI бессрочных USDT-фьючерсов в долларах (одна сторона) и его изменение за 5 и 15 минут"
