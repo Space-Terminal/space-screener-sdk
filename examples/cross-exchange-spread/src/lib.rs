@@ -83,7 +83,7 @@ fn exchange_enabled(params: &Params, exchange: &str) -> bool {
     params.bool_or(&format!("ex_{exchange}"), true)
 }
 
-/// The market in "Подключите две или больше бирж …".
+/// The market in "Подключите хотя бы две биржи …".
 fn market_ru(market: Market) -> &'static str {
     match market {
         Market::Spot => "со спотом",
@@ -211,7 +211,7 @@ impl Screener for CrossSpread {
         if sources < 2 {
             let text = if ru {
                 format!(
-                    "Подключите две или больше бирж {}, чтобы сравнить цены{waiting_note}",
+                    "Подключите хотя бы две биржи {}, чтобы сравнить цены{waiting_note}",
                     market_ru(market)
                 )
             } else {

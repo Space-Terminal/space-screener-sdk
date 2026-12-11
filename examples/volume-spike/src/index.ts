@@ -179,7 +179,7 @@ export function on_timer(input: TimerInput) {
       alert(
         "warn",
         `${spike.symbol} ${spike.exchange}`,
-        ru ? `оборот ×${ratio} к среднему за сутки` : `turnover ×${ratio} of the 24h average`,
+        ru ? `Оборот ×${ratio} к среднему за сутки` : `turnover ×${ratio} of the 24h average`,
         spike.key,
       );
     }

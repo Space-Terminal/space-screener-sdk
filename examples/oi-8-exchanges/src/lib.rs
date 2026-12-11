@@ -116,7 +116,7 @@ impl Screener for OiScreener {
         } else {
             let incomplete = incomplete.join(" · ");
             let text = if ru {
-                format!("Полностью: {complete}/8 · {incomplete}")
+                format!("Бирж: {complete}/8 · {incomplete}")
             } else {
                 format!("{complete}/8 complete · {incomplete}")
             };
