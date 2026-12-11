@@ -83,6 +83,14 @@ fn exchange_enabled(params: &Params, exchange: &str) -> bool {
     params.bool_or(&format!("ex_{exchange}"), true)
 }
 
+/// The market in "Подключите две или больше бирж …".
+fn market_ru(market: Market) -> &'static str {
+    match market {
+        Market::Spot => "со спотом",
+        Market::Futures => "с фьючерсами",
+    }
+}
+
 /// The same pair across connected exchanges: the cheapest and the dearest last price.
 #[derive(Default)]
 struct CrossSpread {
@@ -192,21 +200,32 @@ impl Screener for CrossSpread {
                     ),
                 )
         });
-        let waiting_note = if waiting > 0 {
-            format!("; {waiting} without tickers, retried within a minute")
-        } else {
+        let ru = lang() == Lang::Ru;
+        let waiting_note = if waiting == 0 {
             String::new()
+        } else if ru {
+            format!("; без тикеров: {waiting}, повтор в течение минуты")
+        } else {
+            format!("; {waiting} without tickers, retried within a minute")
         };
         if sources < 2 {
-            set_status(
-                StatusTone::Warn,
-                format!("connect two or more {market} exchanges to compare prices{waiting_note}"),
-            )?;
+            let text = if ru {
+                format!(
+                    "Подключите две или больше бирж {}, чтобы сравнить цены{waiting_note}",
+                    market_ru(market)
+                )
+            } else {
+                format!("connect two or more {market} exchanges to compare prices{waiting_note}")
+            };
+            set_status(StatusTone::Warn, text)?;
         } else {
-            set_status(
-                StatusTone::Ok,
-                format!("{sources} exchanges, {} pairs{waiting_note}", gaps.len()),
-            )?;
+            let pairs = gaps.len();
+            let text = if ru {
+                format!("Бирж: {sources} · пар: {pairs}{waiting_note}")
+            } else {
+                format!("{sources} exchanges, {pairs} pairs{waiting_note}")
+            };
+            set_status(StatusTone::Ok, text)?;
         }
         replace_rows(rows)?;
         Ok(())
